@@ -129,21 +129,7 @@ function buildTerrainCanvas(engine: GameEngine): HTMLCanvasElement {
     }
   }
 
-  // 4. Red hand-drawn goal 'X' at the end of the trail
-  const endPt = engine.getPointAtDistance(totalPathLength);
-  ctx.save();
-  ctx.translate(endPt.x, endPt.y);
-  ctx.strokeStyle = '#b91c1c';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-12, -12);
-  ctx.lineTo(12, 12);
-  ctx.moveTo(12, -12);
-  ctx.lineTo(-12, 12);
-  ctx.stroke();
-  ctx.restore();
-
+  // Path exits naturally off the bottom-right corner of the map (red X only appears on the minimap)
   cachedStageId = stage.id;
   cachedTerrainCanvas = canvas;
   return canvas;

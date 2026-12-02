@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookOpen, Database, Play, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { PersistentState } from '../game/types';
+import { getSpriteUrl } from '../game/sprites';
 
 interface TitleScreenProps {
   persistent: PersistentState;
@@ -62,10 +63,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             marginBottom: 12,
           }}
         >
-          <img src="/sprites/prop_hut_brown.png" alt="Mushroom House" style={{ width: 68, height: 74, objectFit: 'contain' }} />
-          <img src="/sprites/tower_neutral.png" alt="Gomphus" style={{ width: 72, height: 92, objectFit: 'contain' }} />
-          <img src="/sprites/creep_blue_fire.png" alt="Blue Fire" style={{ width: 64, height: 74, objectFit: 'contain' }} />
-          <img src="/sprites/prop_palm.png" alt="Palm Tree" style={{ width: 70, height: 78, objectFit: 'contain' }} />
+          <img src={getSpriteUrl('prop_hut_brown')} alt="Mushroom House" style={{ width: 68, height: 74, objectFit: 'contain' }} />
+          <img src={getSpriteUrl('tower_neutral')} alt="Gomphus" style={{ width: 72, height: 92, objectFit: 'contain' }} />
+          <img src={getSpriteUrl('creep_blue_fire')} alt="Blue Fire" style={{ width: 64, height: 74, objectFit: 'contain' }} />
+          <img src={getSpriteUrl('prop_palm')} alt="Palm Tree" style={{ width: 70, height: 78, objectFit: 'contain' }} />
         </div>
 
         <h1 className="hud-text-gold" style={{ fontSize: '2.7rem', marginBottom: 6 }}>

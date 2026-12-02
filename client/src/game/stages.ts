@@ -44,45 +44,50 @@ export const STAGES: StageDefinition[] = [
       { x: 665, y: 495 },
       { x: 790, y: 605 },
       { x: 935, y: 695 },
-      { x: 1055, y: 780 },
+      { x: 1065, y: 775 },
+      { x: 1195, y: 855 },
     ],
     props: [
-      // Top-left & top-center mushroom houses framing the entry (just like the screenshot!)
+      // Top-left & top-center mushroom houses framing the entry (safely clear of gravel path)
       { x: 315, y: 108, kind: 'hut_brown', scale: 0.92, collisionRadius: 42 },
-      { x: 528, y: 78, kind: 'hut_orange', scale: 0.88, collisionRadius: 38 },
-      { x: 562, y: 118, kind: 'hut_brown', scale: 0.96, collisionRadius: 44 },
+      { x: 545, y: 72, kind: 'hut_orange', scale: 0.88, collisionRadius: 38 },
+      { x: 580, y: 112, kind: 'hut_brown', scale: 0.94, collisionRadius: 44 },
 
-      // Top-right palm tree grove (matching screenshot top-right!)
-      { x: 758, y: 42, kind: 'palm', scale: 0.92, collisionRadius: 34 },
-      { x: 838, y: 55, kind: 'palm', scale: 1.0, collisionRadius: 36 },
-      { x: 928, y: 38, kind: 'palm', scale: 0.9, collisionRadius: 34 },
+      // Top-right palm tree grove (clear of upper-right loop)
+      { x: 680, y: 42, kind: 'palm', scale: 0.9, collisionRadius: 34 },
+      { x: 755, y: 32, kind: 'palm', scale: 0.88, collisionRadius: 34 },
+      { x: 1110, y: 70, kind: 'palm', scale: 0.96, collisionRadius: 36 },
 
-      // Lower-left standing stone boulder + wildflowers (matching screenshot lower-left!)
-      { x: 280, y: 332, kind: 'boulder', scale: 0.88, collisionRadius: 36 },
-      { x: 256, y: 196, kind: 'flower_mix', scale: 1.0, collisionRadius: 0 },
-      { x: 215, y: 235, kind: 'flower_yellow', scale: 1.0, collisionRadius: 0 },
+      // Left side standing stone boulder + wildflowers (well clear of path)
+      { x: 255, y: 300, kind: 'boulder', scale: 0.88, collisionRadius: 36 },
+      { x: 250, y: 196, kind: 'flower_mix', scale: 1.0, collisionRadius: 0 },
+      { x: 205, y: 240, kind: 'flower_yellow', scale: 1.0, collisionRadius: 0 },
 
-      // Center-lower brown mushroom hut + tropical palm tree cluster (matching screenshot lower-right!)
-      { x: 632, y: 298, kind: 'hut_brown', scale: 0.96, collisionRadius: 44 },
-      { x: 575, y: 362, kind: 'palm', scale: 0.98, collisionRadius: 34 },
-      { x: 632, y: 388, kind: 'palm', scale: 1.04, collisionRadius: 36 },
-      { x: 735, y: 358, kind: 'palm', scale: 0.96, collisionRadius: 34 },
-      { x: 560, y: 478, kind: 'palm', scale: 0.94, collisionRadius: 34 },
-      { x: 710, y: 412, kind: 'flower_yellow', scale: 0.95, collisionRadius: 0 },
-      { x: 768, y: 416, kind: 'flower_yellow', scale: 0.95, collisionRadius: 0 },
+      // Inside right-hand open pocket (below the right-side loop & right of the exit track)
+      { x: 822, y: 428, kind: 'hut_brown', scale: 0.94, collisionRadius: 44 },
+      { x: 792, y: 492, kind: 'palm', scale: 0.94, collisionRadius: 34 },
+      { x: 865, y: 505, kind: 'palm', scale: 0.98, collisionRadius: 36 },
+      { x: 945, y: 448, kind: 'palm', scale: 0.95, collisionRadius: 34 },
+      { x: 912, y: 535, kind: 'flower_yellow', scale: 0.95, collisionRadius: 0 },
+      { x: 965, y: 515, kind: 'flower_yellow', scale: 0.95, collisionRadius: 0 },
 
-      // Outer island scenery around the scrollable edges
-      { x: 180, y: 74, kind: 'boulder', scale: 0.92, collisionRadius: 36 },
-      { x: 85, y: 260, kind: 'palm', scale: 1.0, collisionRadius: 36 },
-      { x: 92, y: 720, kind: 'palm', scale: 0.95, collisionRadius: 36 },
-      { x: 318, y: 568, kind: 'hut_brown', scale: 0.9, collisionRadius: 42 },
-      { x: 560, y: 735, kind: 'palm', scale: 1.02, collisionRadius: 36 },
-      { x: 640, y: 760, kind: 'hut_orange', scale: 0.9, collisionRadius: 40 },
-      { x: 878, y: 465, kind: 'boulder', scale: 0.9, collisionRadius: 36 },
-      { x: 1055, y: 475, kind: 'palm', scale: 1.02, collisionRadius: 36 },
-      { x: 1110, y: 530, kind: 'palm', scale: 0.92, collisionRadius: 34 },
-      { x: 895, y: 215, kind: 'flower_mix', scale: 1.0, collisionRadius: 0 },
-      { x: 350, y: 615, kind: 'flower_yellow', scale: 1.0, collisionRadius: 0 },
+      // Inside the lower-left loop center (spacious open sand island)
+      { x: 318, y: 562, kind: 'hut_brown', scale: 0.9, collisionRadius: 42 },
+      { x: 392, y: 558, kind: 'flower_yellow', scale: 0.95, collisionRadius: 0 },
+
+      // Inside the upper-right loop center
+      { x: 855, y: 215, kind: 'palm', scale: 0.92, collisionRadius: 34 },
+      { x: 915, y: 222, kind: 'flower_mix', scale: 1.0, collisionRadius: 0 },
+
+      // Outer island perimeter props
+      { x: 165, y: 80, kind: 'boulder', scale: 0.92, collisionRadius: 36 },
+      { x: 78, y: 255, kind: 'palm', scale: 1.0, collisionRadius: 36 },
+      { x: 78, y: 735, kind: 'palm', scale: 0.95, collisionRadius: 36 },
+      { x: 565, y: 745, kind: 'palm', scale: 1.0, collisionRadius: 36 },
+      { x: 645, y: 765, kind: 'hut_orange', scale: 0.9, collisionRadius: 40 },
+      { x: 1065, y: 430, kind: 'boulder', scale: 0.9, collisionRadius: 36 },
+      { x: 1110, y: 540, kind: 'palm', scale: 0.96, collisionRadius: 36 },
+      { x: 1115, y: 660, kind: 'hut_brown', scale: 0.92, collisionRadius: 42 },
     ],
     medalThresholds: { bronze: 5000, silver: 12000, gold: 22000 },
   },

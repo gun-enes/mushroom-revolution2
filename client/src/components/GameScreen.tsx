@@ -6,7 +6,7 @@ import { ELEMENT_LABELS, GEM_META, GEM_ORDER } from '../game/elements';
 import { BASE_TOWER_COST, GameEngine } from '../game/engine';
 import { resolveTowerBuild } from '../game/recipes';
 import { renderGame, renderMinimap, resetTerrainCache } from '../game/renderer';
-import { getGemSpriteKey, getTowerSpriteKey } from '../game/sprites';
+import { getGemSpriteKey, getSpriteUrl, getTowerSpriteKey } from '../game/sprites';
 import { VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from '../game/stages';
 import { AccessoryDef, GemColor, MedalType, RunSnapshot, StageDefinition, TargetingMode } from '../game/types';
 import { AccessoryModal } from './AccessoryModal';
@@ -358,7 +358,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <img
-                    src={`/sprites/${getTowerSpriteKey(selectedBuild.element)}.png`}
+                    src={getSpriteUrl(getTowerSpriteKey(selectedBuild.element))}
                     alt={selectedBuild.name}
                     style={{ width: 28, height: 34, objectFit: 'contain' }}
                   />
@@ -426,7 +426,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     >
                       {gem ? (
                         <img
-                          src={`/sprites/${getGemSpriteKey(gem)}.png`}
+                          src={getSpriteUrl(getGemSpriteKey(gem))}
                           alt={gem}
                           style={{ width: 16, height: 20, objectFit: 'contain' }}
                         />
@@ -608,7 +608,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 title="Plant a Gomphus Mushroom ($100)"
               >
                 <img
-                  src="/sprites/tower_neutral.png"
+                  src={getSpriteUrl('tower_neutral')}
                   alt="Gomphus"
                   style={{ width: 28, height: 34, objectFit: 'contain' }}
                 />
@@ -645,7 +645,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     title={`Buy ${meta.gemName} (${meta.elementName}) for $${meta.cost}`}
                   >
                     <img
-                      src={`/sprites/${getGemSpriteKey(color)}.png`}
+                      src={getSpriteUrl(getGemSpriteKey(color))}
                       alt={meta.gemName}
                       style={{ width: 24, height: 28, objectFit: 'contain' }}
                     />
@@ -787,7 +787,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                       }
                     >
                       <img
-                        src={`/sprites/${getGemSpriteKey(color)}.png`}
+                        src={getSpriteUrl(getGemSpriteKey(color))}
                         alt={color}
                         style={{
                           width: 28,

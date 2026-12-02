@@ -50,13 +50,19 @@ const ALL_KEYS: SpriteKey[] = [
 const cache = new Map<SpriteKey, HTMLImageElement>();
 let started = false;
 
+export const SPRITE_VERSION = 'v3';
+
+export function getSpriteUrl(key: SpriteKey): string {
+  return `/sprites/${key}.png?v=${SPRITE_VERSION}`;
+}
+
 export function preloadSprites(): void {
   if (started || typeof Image === 'undefined') return;
   started = true;
 
   for (const key of ALL_KEYS) {
     const img = new Image();
-    img.src = `/sprites/${key}.png`;
+    img.src = getSpriteUrl(key);
     cache.set(key, img);
   }
 }
