@@ -1,6 +1,6 @@
-# Mushroom Revolution 2
+# Mushroom Revolution
 
-A hand-drawn storybook tower defense sequel faithfully rebuilding the classic **Mushroom Revolution** mechanics (Gomphus towers, 5 elemental gems, all 20 2-gem & 3-gem combinations, Pure vs. Unpure leveling, all 10 milestone accessories, elemental weaknesses, and multi-stage campaigns) with SQLite persistence and Docker + Nginx deployment.
+A faithful browser recreation of the classic 2009 Flash tower defense game **Mushroom Revolution** — complete with generated Flash-style 2D sprite art, **Gomphus** towers (`$100`), all 5 elemental gems (`$200` each) following the authentic `Fire > Earth > Wind > Thunder > Water > Fire` cycle, all 20 two- and three-gem combinations, all 10 milestone accessories, **10 Worlds** (scaling up to 70 waves), SQLite persistence, and Docker + Nginx deployment.
 
 ## Quick Start (Docker Compose)
 
@@ -10,15 +10,5 @@ docker compose up --build
 
 Then open **http://localhost:8080** in your browser.
 
-- **Web (Nginx):** Serves the built React + HTML5 Canvas game on port `8080` and reverse-proxies `/api/*` to the Node.js API.
-- **API (Node 24 + SQLite):** Persists player profile, unlocked stages, high scores, medals, discovered gem recipes, and mid-run save states into a Docker volume (`sqlite_data`).
-
-## Local Development
-
-```bash
-# Terminal 1: API
-cd server && npm install && npm start
-
-# Terminal 2: Client
-cd client && npm install && npm run dev
-```
+- **Web (Nginx):** Serves the built React + HTML5 Canvas game and sprite assets on port `8080`, reverse-proxying `/api/*` to the Node.js API.
+- **API (Node 24 + SQLite):** Persists player profile, unlocked worlds, high scores, medals, discovered gem recipes, and mid-run save states in a persistent Docker volume (`sqlite_data`).

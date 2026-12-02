@@ -25,7 +25,7 @@ export const GemCodexModal: React.FC<GemCodexModalProps> = ({ discoveredRecipes,
           <div>
             <h2 style={{ fontSize: '1.65rem' }}>Gem Recipe Codex</h2>
             <div style={{ fontSize: '0.88rem', color: '#6d523e' }}>
-              Element Cycle: <strong>Fire &gt; Wind &gt; Earth &gt; Thunder &gt; Water &gt; Fire</strong>
+              Element Cycle: <strong>Fire &gt; Earth &gt; Wind &gt; Thunder &gt; Water &gt; Fire</strong>
             </div>
           </div>
           <button className="btn btn-sm" onClick={onClose}>

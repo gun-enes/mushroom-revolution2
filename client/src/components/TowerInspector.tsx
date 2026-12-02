@@ -4,6 +4,7 @@ import { ACCESSORIES } from '../game/accessories';
 import { ELEMENT_LABELS, GEM_META, GEM_ORDER } from '../game/elements';
 import { ComputedTowerStats } from '../game/engine';
 import { resolveTowerBuild } from '../game/recipes';
+import { getTowerSpriteKey } from '../game/sprites';
 import { AccessoryId, GemColor, TargetingMode, Tower } from '../game/types';
 
 interface TowerInspectorProps {
@@ -45,12 +46,19 @@ export const TowerInspector: React.FC<TowerInspectorProps> = ({
   return (
     <div className="storybook-panel" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 11 }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-        <div>
-          <h3 style={{ fontSize: '1.15rem', lineHeight: 1.2 }}>{build.name}</h3>
-          <div style={{ fontSize: '0.78rem', color: '#6d523e', marginTop: 2 }}>
-            Lv.{tower.level}/{stats.maxLevel} • {ELEMENT_LABELS[build.element]} •{' '}
-            {build.isPure ? 'Pure' : 'Hybrid'}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+          <img
+            src={`/sprites/${getTowerSpriteKey(build.element)}.png`}
+            alt={build.name}
+            style={{ width: 40, height: 40, objectFit: 'contain' }}
+          />
+          <div>
+            <h3 style={{ fontSize: '1.12rem', lineHeight: 1.2 }}>{build.name}</h3>
+            <div style={{ fontSize: '0.78rem', color: '#6d523e', marginTop: 2 }}>
+              Lv.{tower.level}/{stats.maxLevel} • {ELEMENT_LABELS[build.element]} •{' '}
+              {build.isPure ? 'Pure' : 'Hybrid'}
+            </div>
           </div>
         </div>
         <span className="pill-badge" style={{ fontSize: '0.72rem' }}>

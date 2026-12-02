@@ -19,6 +19,7 @@ import { ACCESSORIES } from '../game/accessories';
 import { ELEMENT_COLORS, ELEMENT_LABELS } from '../game/elements';
 import { BASE_TOWER_COST, GameEngine } from '../game/engine';
 import { renderGame } from '../game/renderer';
+import { getCreepSpriteKey } from '../game/sprites';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, STAGES, TILE_SIZE } from '../game/stages';
 import { AccessoryDef, MedalType, RunSnapshot, StageDefinition } from '../game/types';
 import { AccessoryModal } from './AccessoryModal';
@@ -318,10 +319,17 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   fontSize: '0.8rem',
                 }}
               >
-                <div>
-                  <strong>{nextWave.label}</strong> {nextWave.isBoss && '👑'}
-                  <div style={{ fontSize: '0.73rem', color: '#6d523e' }}>
-                    {nextWave.count}x • {nextWave.hp} HP
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <img
+                    src={`/sprites/${getCreepSpriteKey(nextWave.kind)}.png`}
+                    alt={nextWave.label}
+                    style={{ width: 32, height: 32, objectFit: 'contain' }}
+                  />
+                  <div>
+                    <strong>{nextWave.label}</strong> {nextWave.isBoss && '👑'}
+                    <div style={{ fontSize: '0.73rem', color: '#6d523e' }}>
+                      {nextWave.count}x • {nextWave.hp} HP
+                    </div>
                   </div>
                 </div>
                 <span

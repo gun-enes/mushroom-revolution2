@@ -248,7 +248,9 @@ export class GameEngine {
 
     let upgradeCost: number | null = null;
     if (tower.level < maxLevel) {
-      const rawCost = Math.round(85 * Math.pow(1.62, tower.level - 1));
+      // Authentic MR1 escalating level costs (Lv2: 150, Lv3: 320, Lv4: 700, Lv5: 1500, Lv6 Pure: 3600)
+      const levelCosts = [150, 320, 700, 1500, 3600];
+      const rawCost = levelCosts[Math.min(levelCosts.length - 1, tower.level - 1)];
       upgradeCost = tower.accessory === 'star_badge' ? Math.round(rawCost * 0.8) : rawCost;
     }
 

@@ -11,6 +11,7 @@ export interface GemMeta {
   cost: number;
 }
 
+// Authentic Mushroom Revolution gem costs ($200 each)
 export const GEM_META: Record<GemColor, GemMeta> = {
   red: {
     color: 'red',
@@ -20,7 +21,7 @@ export const GEM_META: Record<GemColor, GemMeta> = {
     hex: '#e04f3e',
     lightHex: '#ff9685',
     darkHex: '#93261b',
-    cost: 65,
+    cost: 200,
   },
   blue: {
     color: 'blue',
@@ -30,7 +31,7 @@ export const GEM_META: Record<GemColor, GemMeta> = {
     hex: '#3b82d6',
     lightHex: '#93c5fd',
     darkHex: '#1d4c8a',
-    cost: 65,
+    cost: 200,
   },
   white: {
     color: 'white',
@@ -40,7 +41,7 @@ export const GEM_META: Record<GemColor, GemMeta> = {
     hex: '#f1f5f9',
     lightHex: '#ffffff',
     darkHex: '#94a3b8',
-    cost: 70,
+    cost: 200,
   },
   yellow: {
     color: 'yellow',
@@ -50,7 +51,7 @@ export const GEM_META: Record<GemColor, GemMeta> = {
     hex: '#e8b339',
     lightHex: '#fde68a',
     darkHex: '#996a11',
-    cost: 65,
+    cost: 200,
   },
   green: {
     color: 'green',
@@ -60,7 +61,7 @@ export const GEM_META: Record<GemColor, GemMeta> = {
     hex: '#4ca95c',
     lightHex: '#9ae6a8',
     darkHex: '#256332',
-    cost: 65,
+    cost: 200,
   },
 };
 
@@ -84,12 +85,12 @@ export const ELEMENT_LABELS: Record<ElementType, string> = {
   earth: 'Earth',
 };
 
-// Classic 5-element advantage cycle:
-// Fire > Wind > Earth > Thunder > Water > Fire
+// Exact original Mushroom Revolution elemental circle:
+// Fire > Earth > Wind > Thunder > Water > Fire
 const STRONG_AGAINST: Record<Exclude<ElementType, 'neutral'>, Exclude<ElementType, 'neutral'>> = {
-  fire: 'wind',
-  wind: 'earth',
-  earth: 'thunder',
+  fire: 'earth',
+  earth: 'wind',
+  wind: 'thunder',
   thunder: 'water',
   water: 'fire',
 };
@@ -105,21 +106,21 @@ export function getElementMultiplier(
   }
 
   if (STRONG_AGAINST[attackEl] === targetEl) {
-    // Pure towers excel against weak elements
-    return 1.35 + Math.max(0, pureCount - 1) * 0.22;
+    // Pure towers excel strongly against opposing weakness
+    return 1.4 + Math.max(0, pureCount - 1) * 0.25;
   }
 
-  if (hasTeardrop) {
+  if (hasTeardrop || pureCount >= 3) {
+    // Teardrop or 3-gem Pure tower nullifies elemental weakness penalties
     return 1.0;
   }
 
   if (STRONG_AGAINST[targetEl] === attackEl) {
-    // Resisted, slightly softened by Pure gem stacking
-    return Math.min(0.95, 0.72 + Math.max(0, pureCount - 1) * 0.08);
+    return Math.min(1.0, 0.7 + Math.max(0, pureCount - 1) * 0.15);
   }
 
   if (attackEl === targetEl) {
-    return Math.min(0.96, 0.82 + Math.max(0, pureCount - 1) * 0.06);
+    return Math.min(1.0, 0.8 + Math.max(0, pureCount - 1) * 0.1);
   }
 
   return 1.0;

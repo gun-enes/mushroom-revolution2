@@ -62,27 +62,49 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </button>
         </div>
 
-        {/* Illustrated Mushroom Crest */}
+        {/* Illustrated Gomphus Crest */}
         <div
           style={{
-            width: 112,
-            height: 112,
-            margin: '0 auto 14px',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, #fff3c4 0%, #d8ebb0 100%)',
-            border: '3px solid #3b281c',
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-end',
             justifyContent: 'center',
-            fontSize: 56,
-            boxShadow: '0 4px 0 rgba(59,40,28,0.2)',
+            gap: 14,
+            margin: '0 auto 14px',
           }}
         >
-          🍄
+          <img
+            src="/sprites/tower_fire.png"
+            alt="Fire Gomphus"
+            style={{ width: 64, height: 64, objectFit: 'contain' }}
+          />
+          <div
+            style={{
+              width: 112,
+              height: 112,
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, #fff3c4 0%, #d8ebb0 100%)',
+              border: '3px solid #3b281c',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 4px 0 rgba(59,40,28,0.2)',
+            }}
+          >
+            <img
+              src="/sprites/tower_neutral.png"
+              alt="Gomphus"
+              style={{ width: 84, height: 84, objectFit: 'contain' }}
+            />
+          </div>
+          <img
+            src="/sprites/tower_thunder.png"
+            alt="Thunder Gomphus"
+            style={{ width: 64, height: 64, objectFit: 'contain' }}
+          />
         </div>
 
         <h1 style={{ fontSize: '2.65rem', color: '#3b281c', letterSpacing: '0.01em' }}>
-          Mushroom Revolution 2
+          Mushroom Revolution
         </h1>
         <p
           style={{
@@ -93,8 +115,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             lineHeight: 1.5,
           }}
         >
-          Defend the mushroom farm with <strong>Gomphus</strong> towers, socket all 5 elemental gems into
-          20 classic combinations, and collect rare milestone accessories.
+          Defend the mushroom farm across <strong>10 classic worlds</strong> with{' '}
+          <strong>Gomphus</strong> towers, all 5 elemental gems, 20 classic combinations, and rare
+          milestone accessories.
         </p>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginBottom: 24 }}>
@@ -125,9 +148,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           }}
         >
           <div>
-            <div style={{ fontSize: '0.78rem', color: '#6d523e', fontWeight: 700 }}>STAGES UNLOCKED</div>
+            <div style={{ fontSize: '0.78rem', color: '#6d523e', fontWeight: 700 }}>WORLDS UNLOCKED</div>
             <div className="font-display" style={{ fontSize: '1.35rem' }}>
-              {Math.min(5, persistent.profile.unlockedStage)} / 5
+              {Math.min(10, persistent.profile.unlockedStage)} / 10
             </div>
           </div>
           <div>

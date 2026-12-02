@@ -70,11 +70,21 @@ export const StageSelect: React.FC<StageSelectProps> = ({
                 >
                   <div>
                     <div className="pill-badge" style={{ fontSize: '0.75rem' }}>
-                      Stage {stage.id} • {stage.difficulty}
+                      World {stage.id} • {stage.difficulty}
                     </div>
-                    <h3 style={{ fontSize: '1.3rem', marginTop: 6 }}>{stage.name}</h3>
+                    <h3 style={{ fontSize: '1.18rem', marginTop: 6 }}>{stage.name.replace(/^World \d+ — /, '')}</h3>
                   </div>
-                  <div style={{ fontSize: 30 }}>{unlocked ? '🍄' : <Lock size={26} />}</div>
+                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                    {unlocked ? (
+                      <img
+                        src="/sprites/env_cottage.png"
+                        alt="Farm"
+                        style={{ width: 46, height: 46, objectFit: 'contain' }}
+                      />
+                    ) : (
+                      <Lock size={26} />
+                    )}
+                  </div>
                 </div>
 
                 <p style={{ fontSize: '0.9rem', color: '#6d523e', margin: '0 0 12px', minHeight: 40 }}>
