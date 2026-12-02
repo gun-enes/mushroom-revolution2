@@ -50,10 +50,11 @@ const ALL_KEYS: SpriteKey[] = [
 const cache = new Map<SpriteKey, HTMLImageElement>();
 let started = false;
 
-export const SPRITE_VERSION = 'v3';
+export const SPRITE_VERSION = 'v4';
 
 export function getSpriteUrl(key: SpriteKey): string {
-  return `/sprites/${key}.png?v=${SPRITE_VERSION}`;
+  const ext = key.startsWith('tower_') ? 'svg' : 'png';
+  return `/sprites/${key}.${ext}?v=${SPRITE_VERSION}`;
 }
 
 export function preloadSprites(): void {

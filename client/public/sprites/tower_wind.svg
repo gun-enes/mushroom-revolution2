@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150" width="120" height="150">
+  <defs>
+    <linearGradient id="stemGradY" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#a87c56"/>
+      <stop offset="40%" stop-color="#f5e0c4"/>
+      <stop offset="100%" stop-color="#8d623f"/>
+    </linearGradient>
+    <radialGradient id="capGradY" cx="46%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#ffd93d"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </radialGradient>
+    <clipPath id="capClipY">
+      <path d="M 60 8 C 72 10, 99 66, 104 88 C 107 101, 90 112, 60 112 C 30 112, 13 101, 16 88 C 21 66, 48 10, 60 8 Z"/>
+    </clipPath>
+  </defs>
+
+  <path d="M 43 102 C 42 120, 41 134, 45 139 C 51 144, 69 144, 75 139 C 79 134, 78 120, 77 102 Z"
+        fill="url(#stemGradY)" stroke="#6c4526" stroke-width="2.4"/>
+  <ellipse cx="60" cy="111" rx="18" ry="5" fill="#92400e" opacity="0.3"/>
+
+  <path d="M 60 8 C 72 10, 99 66, 104 88 C 107 101, 90 112, 60 112 C 30 112, 13 101, 16 88 C 21 66, 48 10, 60 8 Z"
+        fill="url(#capGradY)"/>
+
+  <g clip-path="url(#capClipY)" opacity="0.72">
+    <path d="M 55 9 C 66 9, 73 24, 68 35 C 63 43, 52 38, 50 26 Z" fill="#fef08a"/>
+    <ellipse cx="31" cy="56" rx="10" ry="14" transform="rotate(18 31 56)" fill="#fde047"/>
+    <ellipse cx="90" cy="58" rx="10" ry="14" transform="rotate(-22 90 58)" fill="#fde047"/>
+    <path d="M 14 96 Q 60 115 106 96 L 106 116 L 14 116 Z" fill="#9a3412" opacity="0.24"/>
+  </g>
+
+  <path d="M 60 8 C 72 10, 99 66, 104 88 C 107 101, 90 112, 60 112 C 30 112, 13 101, 16 88 C 21 66, 48 10, 60 8 Z"
+        fill="none" stroke="#b45309" stroke-width="2.5"/>
+
+  <ellipse cx="35" cy="86" rx="8" ry="4.5" fill="#fb7185" opacity="0.52"/>
+  <ellipse cx="85" cy="84" rx="8" ry="4.5" fill="#fb7185" opacity="0.52"/>
+
+  <!-- Smug half-lidded droopy orange eyes (1:1 from cast art!) -->
+  <g>
+    <ellipse cx="47" cy="70" rx="11" ry="14" fill="#ffffff" stroke="#b45309" stroke-width="2.1"/>
+    <circle cx="51" cy="74" r="4.5" fill="#b45309"/>
+    <circle cx="49.5" cy="72" r="1.7" fill="#ffffff"/>
+    <!-- Heavy smug upper eyelid -->
+    <path d="M 35.5 67 Q 47 71 58.5 67 C 58 58, 53 55, 47 55 C 40 55, 36 59, 35.5 67 Z"
+          fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+
+    <ellipse cx="73" cy="70" rx="11" ry="14" fill="#ffffff" stroke="#b45309" stroke-width="2.1"/>
+    <circle cx="77" cy="74" r="4.5" fill="#b45309"/>
+    <circle cx="75.5" cy="72" r="1.7" fill="#ffffff"/>
+    <path d="M 61.5 67 Q 73 71 84.5 67 C 84 58, 79 55, 73 55 C 66 55, 62 59, 61.5 67 Z"
+          fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+  </g>
+
+  <!-- Cocky lopsided white smirk curving up to the right -->
+  <path d="M 43 96 Q 66 98 84 85 Q 76 104 43 96 Z"
+        fill="#ffffff" stroke="#b45309" stroke-width="2.1" stroke-linejoin="round"/>
+</svg>

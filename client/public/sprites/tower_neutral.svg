@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150" width="120" height="150">
+  <defs>
+    <linearGradient id="stemGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#9e7450"/>
+      <stop offset="38%" stop-color="#f2ddc0"/>
+      <stop offset="68%" stop-color="#d8b58f"/>
+      <stop offset="100%" stop-color="#8c613e"/>
+    </linearGradient>
+    <radialGradient id="capGrad" cx="46%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#b4794a"/>
+      <stop offset="55%" stop-color="#8e562e"/>
+      <stop offset="100%" stop-color="#693b1c"/>
+    </radialGradient>
+    <clipPath id="capClip">
+      <path d="M 60 8 C 72 10, 99 66, 104 88 C 107 101, 90 112, 60 112 C 30 112, 13 101, 16 88 C 21 66, 48 10, 60 8 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Stubby shaded stem -->
+  <path d="M 43 102 C 42 120, 41 134, 45 139 C 51 144, 69 144, 75 139 C 79 134, 78 120, 77 102 Z"
+        fill="url(#stemGrad)" stroke="#6c4526" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Soft under-cap shadow on stem -->
+  <ellipse cx="60" cy="111" rx="18" ry="5" fill="#5e3618" opacity="0.32"/>
+
+  <!-- Tall narrow pointed conical cap (exact proportions from close-up) -->
+  <path d="M 60 8 C 72 10, 99 66, 104 88 C 107 101, 90 112, 60 112 C 30 112, 13 101, 16 88 C 21 66, 48 10, 60 8 Z"
+        fill="url(#capGrad)"/>
+
+  <!-- Mottled organic lighter tan spots clipped inside cap -->
+  <g clip-path="url(#capClip)" opacity="0.72">
+    <path d="M 55 9 C 66 8, 72 22, 69 33 C 66 43, 53 40, 50 28 C 47 18, 49 11, 55 9 Z" fill="#d9a878"/>
+    <ellipse cx="32" cy="54" rx="10" ry="15" transform="rotate(18 32 54)" fill="#ce9a6a"/>
+    <ellipse cx="22" cy="83" rx="9" ry="11" transform="rotate(-10 22 83)" fill="#c99364"/>
+    <ellipse cx="89" cy="57" rx="10" ry="14" transform="rotate(-22 89 57)" fill="#ce9a6a"/>
+    <ellipse cx="98" cy="84" rx="8" ry="10" fill="#c38c5e"/>
+    <ellipse cx="44" cy="36" rx="5.5" ry="7" fill="#d6a575" opacity="0.75"/>
+    <!-- Warm bottom curve highlight/shadow -->
+    <path d="M 14 95 Q 60 115 106 95 L 106 116 L 14 116 Z" fill="#4f2910" opacity="0.28"/>
+  </g>
+
+  <!-- Soft thin brown cap outline -->
+  <path d="M 60 8 C 72 10, 99 66, 104 88 C 107 101, 90 112, 60 112 C 30 112, 13 101, 16 88 C 21 66, 48 10, 60 8 Z"
+        fill="none" stroke="#623819" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Rosy blush cheeks -->
+  <ellipse cx="35" cy="88" rx="9" ry="5" fill="#e67e88" opacity="0.58"/>
+  <ellipse cx="84" cy="85" rx="9" ry="5" fill="#e67e88" opacity="0.58"/>
+
+  <!-- Left Eye: HUGE tall vertical white oval -->
+  <ellipse cx="47" cy="68" rx="11.5" ry="18.5" fill="#ffffff" stroke="#5b3419" stroke-width="2.1"/>
+  <ellipse cx="51" cy="70" rx="5" ry="7.2" fill="#3a1f0e"/>
+  <circle cx="49" cy="66" r="2.2" fill="#ffffff"/>
+
+  <!-- Right Eye: Goofy lazily half-closed sleepy eye right next to left eye -->
+  <g>
+    <ellipse cx="72" cy="71" rx="11" ry="14.5" fill="#ffffff" stroke="#5b3419" stroke-width="2.1"/>
+    <ellipse cx="69" cy="69" rx="4.5" ry="6.2" fill="#3a1f0e"/>
+    <circle cx="67.5" cy="66" r="1.9" fill="#ffffff"/>
+    <!-- Sleepy droopy brown lower eyelid covering bottom half of right eye -->
+    <path d="M 60.5 72 Q 72 78 83.2 70 C 83 82, 76 86, 71 86 C 64 86, 60.5 80, 60.5 72 Z"
+          fill="#9d6438" stroke="#5b3419" stroke-width="1.9"/>
+  </g>
+
+  <!-- Iconic crooked diagonal smirk curving up to the right cheek -->
+  <path d="M 41 96 C 56 101, 74 96, 86 85"
+        fill="none" stroke="#552e14" stroke-width="2.8" stroke-linecap="round"/>
+</svg>
