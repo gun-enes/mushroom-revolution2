@@ -617,6 +617,7 @@ export class GameEngine {
     const creep: Creep = {
       id: nextId('creep'),
       name: wave.label,
+      kind: wave.kind,
       element: wave.element,
       isBoss: wave.isBoss,
       maxHp: wave.hp,

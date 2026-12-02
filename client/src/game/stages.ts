@@ -1,4 +1,4 @@
-import { ElementType, GridPoint, StageDefinition, WaveDef } from './types';
+import { CreepKind, ElementType, GridPoint, StageDefinition, WaveDef } from './types';
 
 export const GRID_COLS = 16;
 export const GRID_ROWS = 10;
@@ -29,20 +29,28 @@ export const STAGES: StageDefinition[] = [
       { col: 2, row: 6 },
       { col: 13, row: 6 },
       { col: 13, row: 7 },
+      { col: 7, row: 4 },
+      { col: 1, row: 8 },
     ],
     decorations: [
-      { x: 140, y: 340, kind: 'tree', scale: 1.15, tint: '#5a9a4b' },
-      { x: 760, y: 390, kind: 'tree', scale: 1.2, tint: '#4f8f43' },
-      { x: 430, y: 95, kind: 'flower', scale: 1, tint: '#f7d060' },
-      { x: 70, y: 470, kind: 'bush', scale: 1, tint: '#63a652' },
-      { x: 670, y: 490, kind: 'flower', scale: 1, tint: '#f28482' },
+      { x: 140, y: 312, kind: 'tree', scale: 1.2, tint: '#4da33b' },
+      { x: 140, y: 368, kind: 'tree', scale: 1.05, tint: '#3f8f32' },
+      { x: 756, y: 368, kind: 'tree', scale: 1.22, tint: '#4da33b' },
+      { x: 756, y: 422, kind: 'tree', scale: 1.05, tint: '#3f8f32' },
+      { x: 420, y: 252, kind: 'tree', scale: 1.08, tint: '#54ad42' },
+      { x: 84, y: 476, kind: 'tree', scale: 1.15, tint: '#479938' },
+      { x: 215, y: 60, kind: 'bush', scale: 1.0, tint: '#58b346' },
+      { x: 675, y: 60, kind: 'bush', scale: 1.05, tint: '#4ca13c' },
+      { x: 430, y: 78, kind: 'flower', scale: 1, tint: '#fde047' },
+      { x: 660, y: 500, kind: 'flower', scale: 1, tint: '#fb7185' },
+      { x: 310, y: 505, kind: 'flower', scale: 0.9, tint: '#ffffff' },
     ],
     palette: {
-      grassA: '#cde49e',
-      grassB: '#c3dc92',
-      pathFill: '#e8d2a6',
-      pathBorder: '#b79663',
-      accent: '#7cb556',
+      grassA: '#9ed468',
+      grassB: '#95cc5f',
+      pathFill: '#e8cfa0',
+      pathBorder: '#a8844c',
+      accent: '#54ad42',
     },
     medalThresholds: { bronze: 2500, silver: 5500, gold: 9500 },
   },
@@ -206,22 +214,31 @@ export const STAGES: StageDefinition[] = [
   },
 ];
 
-const ELEMENT_ROTATION: Exclude<ElementType, 'neutral'>[] = [
-  'earth',
-  'water',
-  'fire',
-  'wind',
-  'thunder',
+interface ClassicWaveTemplate {
+  kind: CreepKind;
+  element: ElementType;
+  label: string;
+  speedMult: number;
+  hpMult: number;
+  countBonus: number;
+}
+
+const CLASSIC_WAVE_CYCLE: ClassicWaveTemplate[] = [
+  { kind: 'egg', element: 'neutral', label: 'Egg Sprout', speedMult: 1.0, hpMult: 0.95, countBonus: 0 },
+  { kind: 'green_ball', element: 'earth', label: 'Green Ball', speedMult: 1.05, hpMult: 1.0, countBonus: 1 },
+  { kind: 'snowball', element: 'water', label: 'Snowball', speedMult: 1.15, hpMult: 0.88, countBonus: 2 },
+  { kind: 'crab', element: 'water', label: 'Snap Crab', speedMult: 0.95, hpMult: 1.15, countBonus: 0 },
+  { kind: 'red_fire', element: 'fire', label: 'Red Fire', speedMult: 1.12, hpMult: 0.96, countBonus: 1 },
+  { kind: 'butterfly', element: 'wind', label: 'Flutter Wing', speedMult: 1.32, hpMult: 0.78, countBonus: 3 },
+  { kind: 'octopus', element: 'water', label: 'Ink Octopus', speedMult: 0.92, hpMult: 1.18, countBonus: 0 },
+  { kind: 'rock_golem', element: 'earth', label: 'Rock Golem', speedMult: 0.82, hpMult: 1.38, countBonus: -2 },
+  { kind: 'yellow_bird', element: 'thunder', label: 'Spark Bird', speedMult: 1.35, hpMult: 0.82, countBonus: 2 },
+  { kind: 'blue_fire', element: 'water', label: 'Blue Fire', speedMult: 1.16, hpMult: 1.05, countBonus: 1 },
+  { kind: 'electric_rod', element: 'thunder', label: 'Electric Rod', speedMult: 1.08, hpMult: 1.15, countBonus: 0 },
+  { kind: 'mud_slime', element: 'earth', label: 'Mud Titan', speedMult: 0.85, hpMult: 1.32, countBonus: -1 },
 ];
 
-const CREEP_NAMES: Record<ElementType, { normal: string; fast: string; boss: string }> = {
-  neutral: { normal: 'Pip Sprout', fast: 'Acorn Dasher', boss: 'Elder Truffle' },
-  fire: { normal: 'Ember Imp', fast: 'Spark Fox', boss: 'Cinder King' },
-  water: { normal: 'Dew Slime', fast: 'Ripple Frog', boss: 'Tide Leviathan' },
-  thunder: { normal: 'Volt Moth', fast: 'Zap Hare', boss: 'Storm Golem' },
-  wind: { normal: 'Breeze Puff', fast: 'Gale Swallow', boss: 'Tempest Roc' },
-  earth: { normal: 'Moss Beetle', fast: 'Pebble Badger', boss: 'Bramble Titan' },
-};
+const BOSS_ELEMENTS: Exclude<ElementType, 'neutral'>[] = ['earth', 'water', 'fire', 'wind', 'thunder'];
 
 export function buildStageWaves(stage: StageDefinition): WaveDef[] {
   const waves: WaveDef[] = [];
@@ -229,31 +246,47 @@ export function buildStageWaves(stage: StageDefinition): WaveDef[] {
 
   for (let w = 1; w <= stage.totalWaves; w++) {
     const isBoss = w % 5 === 0;
-    const isFast = !isBoss && w % 3 === 0;
-    const element: ElementType =
-      w === 1 ? 'neutral' : ELEMENT_ROTATION[(w + stage.id - 2) % ELEMENT_ROTATION.length];
-
     const hpCurve = Math.pow(1.17, w - 1) * 44 * stageScale;
-    const count = isBoss ? Math.min(3, 1 + Math.floor(w / 15)) : isFast ? 14 + Math.floor(w * 0.45) : 10 + Math.floor(w * 0.4);
-    const hp = Math.round(isBoss ? hpCurve * 6.8 : isFast ? hpCurve * 0.72 : hpCurve);
-    const speed = isBoss ? 44 + stage.id * 2 : isFast ? 88 + Math.min(32, w * 0.9) : 62 + Math.min(26, w * 0.7);
-    const bounty = Math.round((isBoss ? 55 + w * 4 : 9 + Math.floor(w * 0.85)) * (1 + (stage.id - 1) * 0.06));
-    const scoreValue = Math.round(isBoss ? 220 + w * 18 : 22 + w * 4);
-    const spawnInterval = isBoss ? 1.6 : isFast ? 0.52 : 0.78;
-    const names = CREEP_NAMES[element];
-    const label = isBoss ? names.boss : isFast ? names.fast : names.normal;
+
+    if (isBoss) {
+      const bossEl = BOSS_ELEMENTS[(Math.floor(w / 5) + stage.id - 2) % BOSS_ELEMENTS.length];
+      const count = Math.min(3, 1 + Math.floor(w / 15));
+      waves.push({
+        waveNumber: w,
+        kind: 'purple_boss',
+        element: bossEl,
+        count,
+        hp: Math.round(hpCurve * 6.8),
+        speed: 45 + stage.id * 2,
+        bounty: Math.round((55 + w * 4) * (1 + (stage.id - 1) * 0.06)),
+        scoreValue: Math.round(230 + w * 18),
+        spawnInterval: 1.65,
+        isBoss: true,
+        label: w >= 20 ? 'Overlord Boss' : 'Purple Boss',
+      });
+      continue;
+    }
+
+    const tmpl = CLASSIC_WAVE_CYCLE[(w - 1 + (stage.id - 1) * 2) % CLASSIC_WAVE_CYCLE.length];
+    const count = Math.max(7, 10 + Math.floor(w * 0.38) + tmpl.countBonus);
+    const hp = Math.round(hpCurve * tmpl.hpMult);
+    const speed = Math.round((62 + Math.min(26, w * 0.72)) * tmpl.speedMult);
+    const bounty = Math.round((9 + Math.floor(w * 0.85)) * (1 + (stage.id - 1) * 0.06));
+    const scoreValue = Math.round(22 + w * 4);
+    const spawnInterval = tmpl.speedMult > 1.2 ? 0.54 : 0.76;
 
     waves.push({
       waveNumber: w,
-      element,
+      kind: tmpl.kind,
+      element: tmpl.element,
       count,
       hp,
       speed,
       bounty,
       scoreValue,
       spawnInterval,
-      isBoss,
-      label,
+      isBoss: false,
+      label: tmpl.label,
     });
   }
 

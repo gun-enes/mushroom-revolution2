@@ -6,6 +6,21 @@ export type TargetingMode = 'first' | 'strongest' | 'weakest' | 'closest';
 
 export type MedalType = 'none' | 'bronze' | 'silver' | 'gold';
 
+export type CreepKind =
+  | 'egg'
+  | 'green_ball'
+  | 'snowball'
+  | 'crab'
+  | 'octopus'
+  | 'red_fire'
+  | 'blue_fire'
+  | 'butterfly'
+  | 'yellow_bird'
+  | 'rock_golem'
+  | 'electric_rod'
+  | 'mud_slime'
+  | 'purple_boss';
+
 export type ComboId =
   | 'basic'
   | 'pure_red'
@@ -92,6 +107,7 @@ export interface Tower {
 export interface Creep {
   id: string;
   name: string;
+  kind: CreepKind;
   element: ElementType;
   isBoss: boolean;
   maxHp: number;
@@ -173,6 +189,7 @@ export interface FloatingText {
 
 export interface WaveDef {
   waveNumber: number;
+  kind: CreepKind;
   element: ElementType;
   count: number;
   hp: number;
