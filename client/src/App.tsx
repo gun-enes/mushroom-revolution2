@@ -10,12 +10,11 @@ import {
 import { soundEngine } from './audio/soundEngine';
 import { GameScreen } from './components/GameScreen';
 import { GemCodexModal } from './components/GemCodexModal';
-import { StageSelect } from './components/StageSelect';
 import { TitleScreen } from './components/TitleScreen';
 import { getStageById } from './game/stages';
-import { PersistentState, RunSnapshot, StageDefinition } from './game/types';
+import { PersistentState, RunSnapshot } from './game/types';
 
-type Screen = 'title' | 'stages' | 'game';
+type Screen = 'title' | 'game';
 
 const INITIAL_PERSISTENT: PersistentState = {
   profile: {
@@ -35,10 +34,11 @@ export function App() {
   const [screen, setScreen] = useState<Screen>('title');
   const [persistent, setPersistent] = useState<PersistentState>(INITIAL_PERSISTENT);
   const [sqliteConnected, setSqliteConnected] = useState(false);
-  const [activeStage, setActiveStage] = useState<StageDefinition>(getStageById(1));
   const [resumeSnapshot, setResumeSnapshot] = useState<RunSnapshot | undefined>(undefined);
   const [runNonce, setRunNonce] = useState(0);
   const [codexOpen, setCodexOpen] = useState(false);
+
+  const world1 = getStageById(1);
 
   useEffect(() => {
     fetchState().then(({ state, sqliteConnected: ok }) => {
@@ -55,9 +55,8 @@ export function App() {
     setPersistent(updated);
   };
 
-  const handleStartFreshStage = (stage: StageDefinition) => {
+  const handleStartFresh = () => {
     clearActiveRun();
-    setActiveStage(stage);
     setResumeSnapshot(undefined);
     setRunNonce((n) => n + 1);
     setScreen('game');
@@ -65,7 +64,6 @@ export function App() {
 
   const handleResumeRun = () => {
     if (!persistent.activeRun) return;
-    setActiveStage(getStageById(persistent.activeRun.stageId));
     setResumeSnapshot(persistent.activeRun.state);
     setRunNonce((n) => n + 1);
     setScreen('game');
@@ -77,26 +75,17 @@ export function App() {
         <TitleScreen
           persistent={persistent}
           sqliteConnected={sqliteConnected}
-          onPlayStages={() => setScreen('stages')}
+          onStartWorld1={handleStartFresh}
           onResumeRun={handleResumeRun}
           onOpenCodex={() => setCodexOpen(true)}
           onToggleSound={handleToggleSound}
         />
       )}
 
-      {screen === 'stages' && (
-        <StageSelect
-          persistent={persistent}
-          onBack={() => setScreen('title')}
-          onSelectStage={handleStartFreshStage}
-          onOpenCodex={() => setCodexOpen(true)}
-        />
-      )}
-
       {screen === 'game' && (
         <GameScreen
-          key={`${activeStage.id}_${runNonce}`}
-          stage={activeStage}
+          key={`world1_${runNonce}`}
+          stage={world1}
           initialSnapshot={resumeSnapshot}
           soundEnabled={persistent.profile.soundEnabled}
           onToggleSound={handleToggleSound}
@@ -119,7 +108,7 @@ export function App() {
           }}
           onStageEnd={(res) => {
             saveStageResult({
-              stageId: activeStage.id,
+              stageId: world1.id,
               ...res,
             }).then(setPersistent);
           }}
@@ -129,9 +118,9 @@ export function App() {
                 fetchState().then(({ state }) => setPersistent(state));
               });
             }
-            setScreen('stages');
+            setScreen('title');
           }}
-          onNextStage={handleStartFreshStage}
+          onRestart={handleStartFresh}
         />
       )}
 

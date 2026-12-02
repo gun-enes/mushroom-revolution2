@@ -1,4 +1,4 @@
-import { CreepKind, ElementType } from './types';
+import { CreepKind, ElementType, GemColor } from './types';
 
 export type SpriteKey =
   | 'tower_neutral'
@@ -7,22 +7,21 @@ export type SpriteKey =
   | 'tower_thunder'
   | 'tower_wind'
   | 'tower_earth'
-  | 'env_tree_green'
-  | 'env_tree_autumn'
-  | 'env_cottage'
-  | 'env_boulder'
-  | 'creep_egg'
-  | 'creep_green_ball'
-  | 'creep_snowball'
-  | 'creep_crab'
-  | 'creep_octopus'
-  | 'creep_red_fire'
+  | 'prop_palm'
+  | 'prop_hut_brown'
+  | 'prop_hut_orange'
+  | 'prop_boulder'
   | 'creep_blue_fire'
-  | 'creep_butterfly'
-  | 'creep_yellow_bird'
-  | 'creep_rock_golem'
-  | 'creep_electric_rod'
-  | 'creep_purple_boss';
+  | 'creep_red_fire'
+  | 'creep_earth_ball'
+  | 'creep_wind_puff'
+  | 'creep_thunder_bird'
+  | 'creep_purple_boss'
+  | 'gem_red'
+  | 'gem_blue'
+  | 'gem_white'
+  | 'gem_yellow'
+  | 'gem_green';
 
 const ALL_KEYS: SpriteKey[] = [
   'tower_neutral',
@@ -31,22 +30,21 @@ const ALL_KEYS: SpriteKey[] = [
   'tower_thunder',
   'tower_wind',
   'tower_earth',
-  'env_tree_green',
-  'env_tree_autumn',
-  'env_cottage',
-  'env_boulder',
-  'creep_egg',
-  'creep_green_ball',
-  'creep_snowball',
-  'creep_crab',
-  'creep_octopus',
-  'creep_red_fire',
+  'prop_palm',
+  'prop_hut_brown',
+  'prop_hut_orange',
+  'prop_boulder',
   'creep_blue_fire',
-  'creep_butterfly',
-  'creep_yellow_bird',
-  'creep_rock_golem',
-  'creep_electric_rod',
+  'creep_red_fire',
+  'creep_earth_ball',
+  'creep_wind_puff',
+  'creep_thunder_bird',
   'creep_purple_boss',
+  'gem_red',
+  'gem_blue',
+  'gem_white',
+  'gem_yellow',
+  'gem_green',
 ];
 
 const cache = new Map<SpriteKey, HTMLImageElement>();
@@ -75,6 +73,9 @@ export function getTowerSpriteKey(element: ElementType): SpriteKey {
 }
 
 export function getCreepSpriteKey(kind: CreepKind): SpriteKey {
-  if (kind === 'mud_slime') return 'creep_rock_golem';
   return `creep_${kind}` as SpriteKey;
+}
+
+export function getGemSpriteKey(color: GemColor): SpriteKey {
+  return `gem_${color}` as SpriteKey;
 }

@@ -1,53 +1,191 @@
 import { ACCESSORIES } from './accessories';
-import { ELEMENT_COLORS, GEM_META } from './elements';
+import { ELEMENT_COLORS } from './elements';
 import { GameEngine } from './engine';
 import { resolveTowerBuild } from './recipes';
-import { getCreepSpriteKey, getLoadedSprite, getTowerSpriteKey, preloadSprites } from './sprites';
-import { CANVAS_HEIGHT, CANVAS_WIDTH, GRID_COLS, GRID_ROWS, TILE_SIZE } from './stages';
-import { Creep, GemColor, StageDecoration, Tower } from './types';
+import {
+  getCreepSpriteKey,
+  getGemSpriteKey,
+  getLoadedSprite,
+  getTowerSpriteKey,
+  preloadSprites,
+  SpriteKey,
+} from './sprites';
+import { VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from './stages';
+import { Creep, MapProp, StageDefinition, Tower } from './types';
 
-const INK = '#26170e';
+// Deterministic PRNG so the sand grain and gravel stones never shimmer between frames
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let cachedStageId: number | null = null;
+let cachedTerrainCanvas: HTMLCanvasElement | null = null;
+
+function buildTerrainCanvas(engine: GameEngine): HTMLCanvasElement {
+  const { stage, pathSegments, totalPathLength } = engine;
+  if (cachedTerrainCanvas && cachedStageId === stage.id) {
+    return cachedTerrainCanvas;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = stage.worldWidth;
+  canvas.height = stage.worldHeight;
+  const ctx = canvas.getContext('2d')!;
+  const rand = mulberry32(1337 + stage.id * 997);
+
+  // 1. Warm sandy-cream base (matches the original screenshot sand tone)
+  ctx.fillStyle = '#efe9d4';
+  ctx.fillRect(0, 0, stage.worldWidth, stage.worldHeight);
+
+  // Soft cloudy warm sand patches
+  for (let i = 0; i < 65; i++) {
+    const x = rand() * stage.worldWidth;
+    const y = rand() * stage.worldHeight;
+    const rx = 60 + rand() * 110;
+    const ry = 40 + rand() * 80;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(222, 212, 182, 0.34)' : 'rgba(255, 252, 240, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Fine sandy stipple texture across the whole island
+  for (let i = 0; i < 6500; i++) {
+    const x = rand() * stage.worldWidth;
+    const y = rand() * stage.worldHeight;
+    const r = 0.7 + rand() * 1.4;
+    ctx.fillStyle =
+      i % 3 === 0
+        ? 'rgba(186, 174, 145, 0.28)'
+        : i % 3 === 1
+          ? 'rgba(205, 194, 165, 0.25)'
+          : 'rgba(255, 253, 245, 0.32)';
+    ctx.fillRect(x, y, r, r);
+  }
+
+  // 2. Soft faded sandy-gray road bed along the smooth Catmull-Rom curve
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(196, 189, 166, 0.45)';
+  ctx.lineWidth = stage.pathWidth * 1.12;
+  ctx.beginPath();
+  if (pathSegments.length > 0) {
+    ctx.moveTo(pathSegments[0].x1, pathSegments[0].y1);
+    for (const seg of pathSegments) {
+      ctx.lineTo(seg.x2, seg.y2);
+    }
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(176, 169, 148, 0.38)';
+  ctx.lineWidth = stage.pathWidth * 0.78;
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Organic clustered gravel & pebble stones along the curved path (exact screenshot look!)
+  const pebbleColors = ['#cbc4ae', '#b2aa94', '#97907c', '#dfd9c6', '#837c69', '#f2ede0', '#bdb59f'];
+  const halfW = stage.pathWidth * 0.56;
+  const samples = Math.floor(totalPathLength / 2.2);
+
+  for (let i = 0; i <= samples; i++) {
+    const dist = (i / samples) * totalPathLength;
+    const pt = engine.getPointAtDistance(dist);
+    // Cluster 5-7 pebbles per step with bell-curve lateral distribution for feathered edges
+    const pebblesHere = 6;
+    for (let k = 0; k < pebblesHere; k++) {
+      const u = (rand() + rand() - 1) * halfW * 1.15;
+      const v = (rand() - 0.5) * 8;
+      const px = pt.x + u;
+      const py = pt.y + v;
+      const edgeFade = Math.abs(u) / (halfW * 1.15);
+      if (edgeFade > 0.72 && rand() < 0.45) continue;
+
+      const rx = 1.6 + rand() * 3.8;
+      const ry = 1.2 + rand() * 2.7;
+      const rot = rand() * Math.PI;
+      const color = pebbleColors[Math.floor(rand() * pebbleColors.length)];
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(rot);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (rx > 3.2) {
+        ctx.strokeStyle = 'rgba(98, 92, 76, 0.32)';
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // 4. Red hand-drawn goal 'X' at the end of the trail
+  const endPt = engine.getPointAtDistance(totalPathLength);
+  ctx.save();
+  ctx.translate(endPt.x, endPt.y);
+  ctx.strokeStyle = '#b91c1c';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-12, -12);
+  ctx.lineTo(12, 12);
+  ctx.moveTo(12, -12);
+  ctx.lineTo(-12, 12);
+  ctx.stroke();
+  ctx.restore();
+
+  cachedStageId = stage.id;
+  cachedTerrainCanvas = canvas;
+  return canvas;
+}
 
 export function renderGame(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
   preloadSprites();
-  const { stage } = engine;
+  const terrain = buildTerrainCanvas(engine);
 
-  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  ctx.clearRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
 
-  // 1. Lush organic meadow ground
-  drawTerrain(ctx, engine);
+  ctx.save();
+  ctx.translate(-engine.cameraX, -engine.cameraY);
 
-  // 2. Beveled winding dirt path with pebbles
-  drawPath(ctx, engine);
+  // 1. Pre-rendered sandy terrain + curved gravel path
+  ctx.drawImage(terrain, 0, 0);
 
-  // 3. Placement grid & selected tower range
+  // 2. Selected tower range & placement ghost
   drawPlacementAndSelection(ctx, engine);
 
-  // 4. Start wooden signpost & Mother Mushroom Cottage
-  drawStartAndFarm(ctx, engine);
-
-  // 5. Ticking spore bombs
+  // 3. Spore bombs
   drawBombs(ctx, engine);
 
-  // 6. Depth-sorted Decorations, Towers, and Creeps
+  // 4. Depth-sorted Props, Towers, and Creeps
   type DrawItem = { y: number; draw: () => void };
   const drawList: DrawItem[] = [];
 
-  for (const dec of stage.decorations) {
+  for (const prop of engine.stage.props) {
     drawList.push({
-      y: dec.kind === 'pond' || dec.kind === 'flower' ? -1000 : dec.y + 12,
-      draw: () => drawDecoration(ctx, dec, engine.time, stage.biome),
+      y: prop.kind.startsWith('flower') ? -500 : prop.y + 18,
+      draw: () => drawProp(ctx, prop),
     });
   }
   for (const tower of engine.towers) {
     drawList.push({
-      y: tower.y + 6,
+      y: tower.y + 12,
       draw: () => drawTower(ctx, engine, tower),
     });
   }
   for (const creep of engine.creeps) {
     drawList.push({
-      y: creep.y + 4,
+      y: creep.y + 10,
       draw: () => drawCreep(ctx, creep, engine.time),
     });
   }
@@ -57,160 +195,37 @@ export function renderGame(ctx: CanvasRenderingContext2D, engine: GameEngine): v
     item.draw();
   }
 
-  // 7. Projectiles
+  // 5. Projectiles & Particles
   drawProjectiles(ctx, engine);
+  drawParticles(ctx, engine);
 
-  // 8. Particles
-  for (const p of engine.particles) {
-    const alpha = Math.max(0, p.life / p.maxLife);
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    if (p.kind === 'ring') {
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  // 9. Floating texts
+  // 6. Floating combat texts
   for (const ft of engine.floatingTexts) {
     const alpha = Math.max(0, ft.life / ft.maxLife);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.font = `700 ${Math.round(14 * ft.scale)}px "Fredoka", sans-serif`;
     ctx.textAlign = 'center';
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#24160d';
     ctx.strokeText(ft.text, ft.x, ft.y);
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, ft.x, ft.y);
     ctx.restore();
-  }
-}
-
-function drawTerrain(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
-  const { stage } = engine;
-  const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-  grad.addColorStop(0, stage.palette.grassA);
-  grad.addColorStop(1, stage.palette.grassB);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-  for (let i = 0; i < 18; i++) {
-    const px = ((i * 197 + stage.id * 83) % (CANVAS_WIDTH - 80)) + 40;
-    const py = ((i * 131 + stage.id * 59) % (CANVAS_HEIGHT - 80)) + 40;
-    const rx = 42 + ((i * 23) % 36);
-    const ry = 24 + ((i * 17) % 22);
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 220, 0.14)' : 'rgba(52, 96, 36, 0.08)';
-    ctx.beginPath();
-    ctx.ellipse(px, py, rx, ry, ((i * 37) % 10) * 0.1, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  for (let row = 0; row < GRID_ROWS; row++) {
-    for (let col = 0; col < GRID_COLS; col++) {
-      if (engine.pathTiles.has(`${col},${row}`)) continue;
-      if ((col * 11 + row * 7 + stage.id) % 3 === 0) {
-        const gx = col * TILE_SIZE + 12 + ((col * 29 + row * 13) % 30);
-        const gy = row * TILE_SIZE + 16 + ((col * 17 + row * 23) % 28);
-        ctx.strokeStyle = 'rgba(46, 92, 32, 0.34)';
-        ctx.lineWidth = 1.6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(gx, gy);
-        ctx.quadraticCurveTo(gx - 3, gy - 5, gx - 5, gy - 7);
-        ctx.moveTo(gx, gy);
-        ctx.quadraticCurveTo(gx, gy - 6, gx + 1, gy - 8);
-        ctx.moveTo(gx, gy);
-        ctx.quadraticCurveTo(gx + 3, gy - 5, gx + 5, gy - 6);
-        ctx.stroke();
-      }
-    }
-  }
-}
-
-function drawPath(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
-  const { stage } = engine;
-  const pts = stage.waypoints.map((w) => ({
-    x: w.col * TILE_SIZE + TILE_SIZE / 2,
-    y: w.row * TILE_SIZE + TILE_SIZE / 2,
-  }));
-
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  const tracePath = () => {
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-  };
-
-  ctx.strokeStyle = '#5c4124';
-  ctx.lineWidth = TILE_SIZE * 0.9;
-  tracePath();
-  ctx.stroke();
-
-  ctx.strokeStyle = stage.palette.pathBorder;
-  ctx.lineWidth = TILE_SIZE * 0.82;
-  tracePath();
-  ctx.stroke();
-
-  ctx.strokeStyle = stage.palette.pathFill;
-  ctx.lineWidth = TILE_SIZE * 0.68;
-  tracePath();
-  ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(255, 248, 224, 0.38)';
-  ctx.lineWidth = TILE_SIZE * 0.32;
-  tracePath();
-  ctx.stroke();
-
-  const stepCount = Math.floor(engine.totalPathLength / 42);
-  for (let i = 1; i < stepCount; i++) {
-    const p = engine.getPointAtDistance(i * 42);
-    const ox = ((i * 37) % 24) - 12;
-    const oy = ((i * 53) % 20) - 10;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(138, 102, 58, 0.38)' : 'rgba(255, 250, 232, 0.45)';
-    ctx.beginPath();
-    ctx.ellipse(p.x + ox, p.y + oy, 3.2, 2.1, i * 0.5, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   ctx.restore();
 }
 
 function drawPlacementAndSelection(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
-  if (engine.placingTower) {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 240, 0.3)';
-    ctx.lineWidth = 1;
-    for (let r = 0; r < GRID_ROWS; r++) {
-      for (let c = 0; c < GRID_COLS; c++) {
-        if (engine.canPlaceTowerAt(c, r)) {
-          ctx.strokeRect(c * TILE_SIZE + 2, r * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        }
-      }
-    }
-    ctx.restore();
-  }
-
   const selected = engine.getSelectedTower();
   if (selected) {
     const stats = engine.getTowerStats(selected);
     ctx.save();
-    ctx.fillStyle = 'rgba(255, 252, 220, 0.18)';
-    ctx.strokeStyle = 'rgba(255, 244, 160, 0.92)';
-    ctx.lineWidth = 2.2;
-    ctx.setLineDash([7, 5]);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.strokeStyle = 'rgba(35, 90, 210, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
     ctx.beginPath();
     ctx.arc(selected.x, selected.y, stats.range, 0, Math.PI * 2);
     ctx.fill();
@@ -218,159 +233,253 @@ function drawPlacementAndSelection(ctx: CanvasRenderingContext2D, engine: GameEn
     ctx.restore();
   }
 
-  if (engine.hoverTile && engine.placingTower) {
-    const { col, row } = engine.hoverTile;
-    const valid = engine.canPlaceTowerAt(col, row);
-    const cx = col * TILE_SIZE + TILE_SIZE / 2;
-    const cy = row * TILE_SIZE + TILE_SIZE / 2;
-
+  if (engine.placingTower && engine.hoverWorld) {
+    const { x, y } = engine.hoverWorld;
+    const valid = engine.canPlaceTowerAt(x, y);
     ctx.save();
-    ctx.fillStyle = valid ? 'rgba(74, 222, 128, 0.3)' : 'rgba(239, 68, 68, 0.34)';
-    ctx.strokeStyle = valid ? '#15803d' : '#b91c1c';
-    ctx.lineWidth = 2.4;
+    ctx.fillStyle = valid ? 'rgba(65, 195, 95, 0.22)' : 'rgba(225, 65, 65, 0.28)';
+    ctx.strokeStyle = valid ? '#1e8a3b' : '#c92a2a';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(col * TILE_SIZE + 3, row * TILE_SIZE + 3, TILE_SIZE - 6, TILE_SIZE - 6, 8);
+    ctx.arc(x, y, 132, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    if (valid) {
-      ctx.beginPath();
-      ctx.setLineDash([6, 5]);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = 2;
-      ctx.arc(cx, cy, 122, 0, Math.PI * 2);
-      ctx.stroke();
-
-      const ghost = getLoadedSprite('tower_neutral');
-      if (ghost) {
-        ctx.globalAlpha = 0.65;
-        ctx.drawImage(ghost, cx - 26, cy - 30, 52, 52);
-      }
+    const ghost = getLoadedSprite('tower_neutral');
+    if (ghost) {
+      ctx.globalAlpha = valid ? 0.78 : 0.45;
+      const h = 54;
+      const w = (ghost.naturalWidth / ghost.naturalHeight) * h;
+      ctx.drawImage(ghost, x - w / 2, y - h + 16, w, h);
     }
     ctx.restore();
   }
 }
 
-function drawDecoration(
-  ctx: CanvasRenderingContext2D,
-  dec: StageDecoration,
-  time: number,
-  biome: string
-): void {
+function drawProp(ctx: CanvasRenderingContext2D, prop: MapProp): void {
   ctx.save();
-  ctx.translate(dec.x, dec.y);
+  ctx.translate(prop.x, prop.y);
 
-  if (dec.kind === 'tree') {
-    const isAutumn = biome === 'orchard' || dec.tint.startsWith('#d') || dec.tint.startsWith('#e');
-    const sprite = getLoadedSprite(isAutumn ? 'env_tree_autumn' : 'env_tree_green');
-    const sway = Math.sin(time * 1.35 + dec.x * 0.04) * 0.025;
+  if (prop.kind === 'flower_yellow' || prop.kind === 'flower_mix') {
+    drawFlowerTuft(ctx, prop.kind === 'flower_mix', prop.scale);
+    ctx.restore();
+    return;
+  }
 
-    ctx.fillStyle = 'rgba(30, 44, 18, 0.26)';
-    ctx.beginPath();
-    ctx.ellipse(0, 17 * dec.scale, 23 * dec.scale, 8.5 * dec.scale, 0, 0, Math.PI * 2);
-    ctx.fill();
+  const keyMap: Record<string, SpriteKey> = {
+    palm: 'prop_palm',
+    hut_brown: 'prop_hut_brown',
+    hut_orange: 'prop_hut_orange',
+    boulder: 'prop_boulder',
+  };
+  const sprite = getLoadedSprite(keyMap[prop.kind]);
 
-    if (sprite) {
-      const h = 68 * dec.scale;
-      const w = (sprite.naturalWidth / sprite.naturalHeight) * h;
-      ctx.translate(0, 18 * dec.scale);
-      ctx.rotate(sway);
-      ctx.drawImage(sprite, -w / 2, -h, w, h);
-    }
-  } else if (dec.kind === 'rock' || dec.kind === 'bush' || dec.kind === 'stump') {
-    const sprite = getLoadedSprite('env_boulder');
-    ctx.fillStyle = 'rgba(28, 36, 20, 0.22)';
-    ctx.beginPath();
-    ctx.ellipse(0, 13 * dec.scale, 24 * dec.scale, 8 * dec.scale, 0, 0, Math.PI * 2);
-    ctx.fill();
+  // Subtle sandy base shadow
+  ctx.fillStyle = 'rgba(105, 92, 68, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14 * prop.scale, 30 * prop.scale, 9 * prop.scale, 0, 0, Math.PI * 2);
+  ctx.fill();
 
-    if (sprite) {
-      const w = (dec.kind === 'bush' ? 46 : 54) * dec.scale;
-      const h = (sprite.naturalHeight / sprite.naturalWidth) * w;
-      ctx.drawImage(sprite, -w / 2, -h + 15 * dec.scale, w, h);
-    }
-  } else if (dec.kind === 'pond') {
-    ctx.scale(dec.scale, dec.scale);
-    ctx.fillStyle = '#4e8ca1';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 29, 18, 0.1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = dec.tint;
-    ctx.beginPath();
-    ctx.ellipse(-1, -1, 24, 14, 0.1, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#4da33b';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(9, 2, 6, 0.3, Math.PI * 2 - 0.3);
-    ctx.lineTo(9, 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else {
-    ctx.scale(dec.scale, dec.scale);
-    for (let i = 0; i < 5; i++) {
-      const a = (i * Math.PI * 2) / 5;
-      ctx.fillStyle = dec.tint;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
-    ctx.fill();
+  if (sprite) {
+    const baseHeight = prop.kind === 'palm' ? 105 : prop.kind === 'boulder' ? 92 : 96;
+    const h = baseHeight * prop.scale;
+    const w = (sprite.naturalWidth / sprite.naturalHeight) * h;
+    ctx.drawImage(sprite, -w / 2, -h + 18 * prop.scale, w, h);
   }
   ctx.restore();
 }
 
-function drawStartAndFarm(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
-  const start = engine.getPointAtDistance(0);
-  const end = engine.getPointAtDistance(engine.totalPathLength);
+function drawFlowerTuft(ctx: CanvasRenderingContext2D, mixed: boolean, scale: number): void {
+  ctx.scale(scale, scale);
+  const items = mixed
+    ? [
+        { x: -7, y: -6, c: '#ef4444' },
+        { x: 0, y: -10, c: '#f97316' },
+        { x: 8, y: -5, c: '#facc15' },
+        { x: -1, y: -2, c: '#fb923c' },
+      ]
+    : [
+        { x: -9, y: 2, c: '#f59e0b' },
+        { x: -1, y: -11, c: '#facc15' },
+        { x: 9, y: 0, c: '#f59e0b' },
+      ];
 
-  // Wooden signpost at entry
-  ctx.save();
-  ctx.translate(start.x, start.y);
-  ctx.fillStyle = '#7c4d2b';
-  ctx.strokeStyle = INK;
+  // Green blades
+  ctx.strokeStyle = '#3f8f29';
   ctx.lineWidth = 2;
-  ctx.fillRect(-3, -18, 6, 28);
-  ctx.strokeRect(-3, -18, 6, 28);
-  ctx.fillStyle = '#e8b35a';
+  ctx.lineCap = 'round';
+  for (const it of items) {
+    ctx.beginPath();
+    ctx.moveTo(it.x, it.y + 12);
+    ctx.lineTo(it.x, it.y);
+    ctx.moveTo(it.x, it.y + 11);
+    ctx.lineTo(it.x - 5, it.y + 5);
+    ctx.moveTo(it.x, it.y + 11);
+    ctx.lineTo(it.x + 5, it.y + 5);
+    ctx.stroke();
+
+    // Blossom head
+    ctx.fillStyle = it.c;
+    ctx.beginPath();
+    ctx.arc(it.x, it.y, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(it.x, it.y, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawTower(ctx: CanvasRenderingContext2D, engine: GameEngine, tower: Tower): void {
+  const build = resolveTowerBuild(tower.gems);
+  const isSelected = engine.selectedTowerId === tower.id;
+  const breath = Math.sin(engine.time * 3.5 + tower.x * 0.05) * 0.025;
+  const scale = 1 + (tower.level - 1) * 0.045;
+
+  ctx.save();
+  ctx.translate(tower.x, tower.y);
+
+  // Soft shadow on sand
+  ctx.fillStyle = 'rgba(105, 92, 68, 0.26)';
   ctx.beginPath();
-  ctx.moveTo(-10, -18);
-  ctx.lineTo(13, -18);
-  ctx.lineTo(22, -11);
-  ctx.lineTo(13, -4);
-  ctx.lineTo(-10, -4);
-  ctx.closePath();
+  ctx.ellipse(0, 15, 19 * scale, 6.5 * scale, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke();
+
+  if (isSelected) {
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 15, 23 * scale, 9 * scale, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Subtle Pure elemental aura
+  if (build.isPure && build.pureCount >= 2) {
+    ctx.fillStyle = build.accentColor;
+    ctx.globalAlpha = 0.22 + Math.sin(engine.time * 4) * 0.06;
+    ctx.beginPath();
+    ctx.arc(0, -4, 24 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  const sprite = getLoadedSprite(getTowerSpriteKey(build.element));
+  ctx.save();
+  ctx.translate(0, 15 - tower.recoil * 3);
+  ctx.scale(scale * (1 + breath + tower.recoil * 0.1), scale * (1 - breath - tower.recoil * 0.08));
+  if (sprite) {
+    const h = 54;
+    const w = (sprite.naturalWidth / sprite.naturalHeight) * h;
+    ctx.drawImage(sprite, -w / 2, -h, w, h);
+  }
   ctx.restore();
 
-  // Giant Mother Mushroom Cottage at goal
+  // Socketed gems rendered cleanly as miniature crystal icons at the shoulder
+  if (tower.gems.length > 0) {
+    const spacing = 12;
+    const startX = -((tower.gems.length - 1) * spacing) / 2;
+    tower.gems.forEach((g, idx) => {
+      const gemImg = getLoadedSprite(getGemSpriteKey(g));
+      const gx = startX + idx * spacing;
+      if (gemImg) {
+        ctx.drawImage(gemImg, gx - 5.5, 1, 11, 13);
+      }
+    });
+  }
+
+  // Floating accessory charm
+  if (tower.accessory) {
+    const acc = ACCESSORIES[tower.accessory];
+    const floatY = Math.sin(engine.time * 4 + tower.y * 0.03) * 2;
+    ctx.fillStyle = '#fffaf0';
+    ctx.strokeStyle = acc.color;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(20, -24 + floatY, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(acc.icon, 20, -20 + floatY);
+  }
+
+  // Exact original blue-outlined comic "LV.1" text at bottom-left of stem!
+  ctx.font = '800 11px "Fredoka", "Comic Sans MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 3.6;
+  ctx.strokeStyle = '#1424a8';
+  ctx.strokeText(`LV.${tower.level}`, -14, 21);
+  ctx.fillStyle = '#e8f4ff';
+  ctx.fillText(`LV.${tower.level}`, -14, 21);
+
+  ctx.restore();
+}
+
+function drawCreep(ctx: CanvasRenderingContext2D, creep: Creep, time: number): void {
+  const bob = Math.abs(Math.sin(creep.bobPhase)) * 3.5;
+  const r = creep.radius;
+
   ctx.save();
-  ctx.translate(end.x, end.y);
-  ctx.fillStyle = 'rgba(0,0,0,0.24)';
+  ctx.translate(creep.x, creep.y);
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(85, 76, 58, 0.25)';
   ctx.beginPath();
-  ctx.ellipse(0, 17, 26, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, r * 0.88, r * 0.85, r * 0.32, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const cottage = getLoadedSprite('env_cottage');
-  if (cottage) {
-    const h = 64;
-    const w = (cottage.naturalWidth / cottage.naturalHeight) * h;
-    ctx.drawImage(cottage, -w / 2, -h + 20, w, h);
+  if (creep.slowTimer > 0) {
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.82, r + 3, r * 0.4, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
+  if (creep.poisonTimer > 0) {
+    ctx.strokeStyle = '#a855f7';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.82, r + 1, r * 0.35, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const sprite = getLoadedSprite(getCreepSpriteKey(creep.kind));
+  ctx.save();
+  ctx.translate(0, -bob);
+  if (sprite) {
+    const h = creep.isBoss ? 58 : 44;
+    const w = (sprite.naturalWidth / sprite.naturalHeight) * h;
+    if (creep.hitFlash > 0.25) ctx.filter = 'brightness(1.75)';
+    ctx.drawImage(sprite, -w / 2, -h / 2 - 4, w, h);
+    ctx.filter = 'none';
+  }
+  ctx.restore();
+
+  // Status indicators
+  const headY = -(creep.isBoss ? 32 : 24) - bob;
+  if (creep.stunTimer > 0) {
+    const a = time * 8;
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * 9, headY - 4, 3, 0, Math.PI * 2);
+    ctx.arc(Math.cos(a + Math.PI) * 9, headY - 4, 3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (creep.confuseTimer > 0) {
+    ctx.fillStyle = '#22c55e';
+    ctx.font = '700 13px "Fredoka", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('?', 0, headY - 3);
+  }
+
+  // Exact original thin black-bordered bright green HP bar!
+  const barW = creep.isBoss ? 40 : 26;
+  const barH = 4;
+  const hpRatio = Math.max(0, creep.hp / creep.maxHp);
+  ctx.fillStyle = '#0f0f0f';
+  ctx.fillRect(-barW / 2 - 1, headY, barW + 2, barH + 2);
+  ctx.fillStyle = hpRatio > 0.5 ? '#22c55e' : hpRatio > 0.25 ? '#f59e0b' : '#ef4444';
+  ctx.fillRect(-barW / 2, headY + 1, barW * hpRatio, barH);
+
   ctx.restore();
 }
 
@@ -384,283 +493,139 @@ function drawBombs(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
     ctx.beginPath();
     ctx.arc(0, 0, bomb.radius * (1 - bomb.fuse / bomb.maxFuse) * 0.55 + 10, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.fillStyle = '#3f2e24';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#1f120b';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = '#fde047';
     ctx.beginPath();
-    ctx.arc(6, -10, 4.2, 0, Math.PI * 2);
+    ctx.arc(5, -9, 3.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
-}
-
-function drawGemJewel(ctx: CanvasRenderingContext2D, color: GemColor, x: number, y: number, r: number): void {
-  const meta = GEM_META[color];
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = meta.hex;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.4;
-
-  if (color === 'blue') {
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  } else if (color === 'white') {
-    ctx.beginPath();
-    ctx.moveTo(0, -r * 1.25);
-    ctx.lineTo(r * 0.95, 0);
-    ctx.lineTo(0, r * 1.25);
-    ctx.lineTo(-r * 0.95, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3 - Math.PI / 6;
-      const px = Math.cos(a) * r;
-      const py = Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.beginPath();
-  ctx.arc(-r * 0.28, -r * 0.3, r * 0.28, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawTower(ctx: CanvasRenderingContext2D, engine: GameEngine, tower: Tower): void {
-  const build = resolveTowerBuild(tower.gems);
-  const isSelected = engine.selectedTowerId === tower.id;
-  const breath = Math.sin(engine.time * 3.8 + tower.col * 0.9) * 0.035;
-  const scale = 0.96 + (tower.level - 1) * 0.055;
-  const sx = scale * (1 + breath + tower.recoil * 0.12);
-  const sy = scale * (1 - breath - tower.recoil * 0.1);
-
-  ctx.save();
-  ctx.translate(tower.x, tower.y);
-
-  // Selection ring
-  if (isSelected) {
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.ellipse(0, 14, 24, 10, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // Ground shadow
-  ctx.fillStyle = 'rgba(35, 25, 14, 0.27)';
-  ctx.beginPath();
-  ctx.ellipse(0, 15, 20 * scale, 7.5 * scale, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Pure elemental glowing aura
-  if (build.isPure && build.pureCount >= 2) {
-    ctx.fillStyle = build.accentColor;
-    ctx.globalAlpha = 0.26 + Math.sin(engine.time * 4.5) * 0.08;
-    ctx.beginPath();
-    ctx.arc(0, -1, 26 * scale, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-
-  // Illustrated Gomphus Sprite
-  const sprite = getLoadedSprite(getTowerSpriteKey(build.element));
-  ctx.save();
-  ctx.translate(0, 15 - tower.recoil * 3);
-  ctx.scale(sx, sy);
-
-  if (sprite) {
-    const h = 50;
-    const w = (sprite.naturalWidth / sprite.naturalHeight) * h;
-    ctx.drawImage(sprite, -w / 2, -h, w, h);
-  } else {
-    ctx.fillStyle = build.accentColor;
-    ctx.beginPath();
-    ctx.arc(0, -22, 18, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Socketed gems cleanly displayed across the cap brim
-  if (tower.gems.length > 0) {
-    const spacing = 11;
-    const startX = -((tower.gems.length - 1) * spacing) / 2;
-    tower.gems.forEach((g, idx) => {
-      drawGemJewel(ctx, g, startX + idx * spacing, -21, 4.3);
-    });
-  }
-
-  ctx.restore();
-
-  // Level badge pill
-  ctx.fillStyle = '#2d1c12';
-  ctx.beginPath();
-  ctx.roundRect(-14, 14, 28, 12, 5);
-  ctx.fill();
-  ctx.fillStyle = tower.level >= 6 ? '#fde047' : '#fef3c7';
-  ctx.font = '700 9px "Nunito", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(`Lv.${tower.level}`, 0, 23);
-
-  // Floating Accessory charm badge
-  if (tower.accessory) {
-    const acc = ACCESSORIES[tower.accessory];
-    const floatY = Math.sin(engine.time * 4 + tower.row) * 2.5;
-    ctx.fillStyle = '#fffaf0';
-    ctx.strokeStyle = acc.color;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(19, -18 + floatY, 9.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = '11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(acc.icon, 19, -14 + floatY);
-  }
-
-  ctx.restore();
-}
-
-function drawCreep(ctx: CanvasRenderingContext2D, creep: Creep, time: number): void {
-  const isFlying = creep.kind === 'butterfly' || creep.kind === 'yellow_bird' || creep.kind === 'electric_rod';
-  const bob = isFlying
-    ? 5 + Math.sin(creep.bobPhase * 1.1) * 4
-    : Math.abs(Math.sin(creep.bobPhase)) * 4;
-  const tilt = isFlying ? Math.sin(creep.bobPhase * 0.7) * 0.08 : Math.sin(creep.bobPhase * 0.5) * 0.09;
-  const r = creep.radius;
-
-  ctx.save();
-  ctx.translate(creep.x, creep.y);
-
-  // Ground shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.beginPath();
-  ctx.ellipse(0, r * 0.78, r * 0.9, r * 0.36, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Boss elemental aura ring
-  if (creep.isBoss) {
-    ctx.strokeStyle = ELEMENT_COLORS[creep.element];
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(0, r * 0.7, r + 6, r * 0.48, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // Slow frost ring
-  if (creep.slowTimer > 0) {
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.ellipse(0, r * 0.72, r + 4, r * 0.44, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // Poison ring
-  if (creep.poisonTimer > 0) {
-    ctx.strokeStyle = '#a855f7';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.ellipse(0, r * 0.72, r + 2, r * 0.38, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  ctx.save();
-  ctx.translate(0, -bob);
-  ctx.rotate(tilt);
-
-  const sprite = getLoadedSprite(getCreepSpriteKey(creep.kind));
-  if (sprite) {
-    const targetH = creep.isBoss ? 52 : 34;
-    const targetW = (sprite.naturalWidth / sprite.naturalHeight) * targetH;
-    if (creep.hitFlash > 0.25) {
-      ctx.filter = 'brightness(1.9)';
-    }
-    ctx.drawImage(sprite, -targetW / 2, -targetH / 2 - 2, targetW, targetH);
-    ctx.filter = 'none';
-  } else {
-    ctx.fillStyle = ELEMENT_COLORS[creep.element];
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  ctx.restore();
-
-  // Stun stars or Confuse indicator
-  const headY = -(creep.isBoss ? 30 : 21) - bob;
-  if (creep.stunTimer > 0) {
-    const a = time * 8;
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.arc(Math.cos(a) * 9, headY, 3, 0, Math.PI * 2);
-    ctx.arc(Math.cos(a + Math.PI) * 9, headY, 3, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (creep.confuseTimer > 0) {
-    ctx.fillStyle = '#4ade80';
-    ctx.font = '700 14px "Fredoka", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('?', 0, headY);
-  }
-
-  // Crisp HP bar
-  const barW = creep.isBoss ? 46 : 30;
-  const barH = 5;
-  const hpRatio = Math.max(0, creep.hp / creep.maxHp);
-  ctx.fillStyle = INK;
-  ctx.fillRect(-barW / 2 - 1, headY - 8, barW + 2, barH + 2);
-  ctx.fillStyle = hpRatio > 0.5 ? '#4ade80' : hpRatio > 0.25 ? '#facc15' : '#ef4444';
-  ctx.fillRect(-barW / 2, headY - 7, barW * hpRatio, barH);
-
-  ctx.restore();
 }
 
 function drawProjectiles(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
   for (const proj of engine.projectiles) {
     if (proj.trail.length > 1) {
       ctx.strokeStyle = proj.color;
-      ctx.globalAlpha = 0.42;
-      ctx.lineWidth = proj.radius * 1.2;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = proj.radius;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(proj.trail[0].x, proj.trail[0].y);
-      for (let i = 1; i < proj.trail.length; i++) {
-        ctx.lineTo(proj.trail[i].x, proj.trail[i].y);
-      }
+      for (let i = 1; i < proj.trail.length; i++) ctx.lineTo(proj.trail[i].x, proj.trail[i].y);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
 
     ctx.fillStyle = proj.color;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = '#3b281c';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  }
+}
 
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+function drawParticles(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
+  for (const p of engine.particles) {
+    const alpha = Math.max(0, p.life / p.maxLife);
+    ctx.save();
+    if (p.kind === 'ghost' && p.spriteKey) {
+      const sp = getLoadedSprite(p.spriteKey as SpriteKey);
+      if (sp) {
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.drawImage(sp, p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
+    } else if (p.kind === 'ring') {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+// Live clickable minimap rendered in the bottom-left wooden HUD frame!
+export function renderMinimap(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
+  const mw = ctx.canvas.width;
+  const mh = ctx.canvas.height;
+  const sx = mw / engine.stage.worldWidth;
+  const sy = mh / engine.stage.worldHeight;
+
+  ctx.clearRect(0, 0, mw, mh);
+
+  // Sandy paper background
+  ctx.fillStyle = '#efe8d3';
+  ctx.fillRect(0, 0, mw, mh);
+
+  // Curved gravel path on minimap
+  ctx.strokeStyle = '#b7af99';
+  ctx.lineWidth = Math.max(4, engine.stage.pathWidth * sx);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (engine.pathSegments.length > 0) {
+    ctx.moveTo(engine.pathSegments[0].x1 * sx, engine.pathSegments[0].y1 * sy);
+    for (const s of engine.pathSegments) {
+      ctx.lineTo(s.x2 * sx, s.y2 * sy);
+    }
+  }
+  ctx.stroke();
+
+  // Red X at path exit (exact match to original minimap!)
+  const end = engine.getPointAtDistance(engine.totalPathLength);
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(end.x * sx - 3, end.y * sy - 3);
+  ctx.lineTo(end.x * sx + 3, end.y * sy + 3);
+  ctx.moveTo(end.x * sx + 3, end.y * sy - 3);
+  ctx.lineTo(end.x * sx - 3, end.y * sy + 3);
+  ctx.stroke();
+
+  // Blue dots for Gomphus towers (exact match to original minimap!)
+  ctx.fillStyle = '#1d4ed8';
+  for (const t of engine.towers) {
     ctx.beginPath();
-    ctx.arc(proj.x - proj.radius * 0.3, proj.y - proj.radius * 0.3, proj.radius * 0.35, 0, Math.PI * 2);
+    ctx.arc(t.x * sx, t.y * sy, 2.6, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  // Red dots for Enemies (exact match to original minimap!)
+  ctx.fillStyle = '#dc2626';
+  for (const c of engine.creeps) {
+    ctx.beginPath();
+    ctx.arc(c.x * sx, c.y * sy, c.isBoss ? 3.2 : 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Viewport camera rectangle
+  ctx.strokeStyle = 'rgba(72, 48, 26, 0.72)';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(
+    engine.cameraX * sx,
+    engine.cameraY * sy,
+    VIEWPORT_WIDTH * sx,
+    VIEWPORT_HEIGHT * sy
+  );
+}
+
+export function resetTerrainCache(_stage?: StageDefinition): void {
+  cachedStageId = null;
+  cachedTerrainCanvas = null;
 }

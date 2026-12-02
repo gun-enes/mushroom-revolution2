@@ -7,18 +7,11 @@ export type TargetingMode = 'first' | 'strongest' | 'weakest' | 'closest';
 export type MedalType = 'none' | 'bronze' | 'silver' | 'gold';
 
 export type CreepKind =
-  | 'egg'
-  | 'green_ball'
-  | 'snowball'
-  | 'crab'
-  | 'octopus'
-  | 'red_fire'
   | 'blue_fire'
-  | 'butterfly'
-  | 'yellow_bird'
-  | 'rock_golem'
-  | 'electric_rod'
-  | 'mud_slime'
+  | 'red_fire'
+  | 'earth_ball'
+  | 'wind_puff'
+  | 'thunder_bird'
   | 'purple_boss';
 
 export type ComboId =
@@ -81,15 +74,13 @@ export interface AccessoryDef {
   icon: string;
 }
 
-export interface GridPoint {
-  col: number;
-  row: number;
+export interface WorldPoint {
+  x: number;
+  y: number;
 }
 
 export interface Tower {
   id: string;
-  col: number;
-  row: number;
   x: number;
   y: number;
   level: number;
@@ -116,7 +107,6 @@ export interface Creep {
   bounty: number;
   scoreValue: number;
   radius: number;
-  pathIndex: number;
   distanceAlongPath: number;
   x: number;
   y: number;
@@ -129,6 +119,7 @@ export interface Creep {
   poisonSourceId: string | null;
   hitFlash: number;
   bobPhase: number;
+  trailTimer: number;
 }
 
 export interface Projectile {
@@ -173,7 +164,8 @@ export interface Particle {
   maxLife: number;
   size: number;
   color: string;
-  kind: 'dot' | 'ring' | 'spark' | 'leaf';
+  kind: 'dot' | 'ring' | 'ghost';
+  spriteKey?: string;
 }
 
 export interface FloatingText {
@@ -201,33 +193,35 @@ export interface WaveDef {
   label: string;
 }
 
-export interface StageDecoration {
+export type MapPropKind =
+  | 'palm'
+  | 'hut_brown'
+  | 'hut_orange'
+  | 'boulder'
+  | 'flower_yellow'
+  | 'flower_mix';
+
+export interface MapProp {
   x: number;
   y: number;
-  kind: 'tree' | 'flower' | 'rock' | 'pond' | 'bush' | 'stump';
+  kind: MapPropKind;
   scale: number;
-  tint: string;
+  collisionRadius: number;
 }
 
 export interface StageDefinition {
   id: number;
   name: string;
   subtitle: string;
-  biome: 'meadow' | 'clover' | 'marsh' | 'orchard' | 'summit';
-  difficulty: 'Gentle' | 'Classic' | 'Tricky' | 'Expert' | 'Master';
+  worldWidth: number;
+  worldHeight: number;
+  initialCamera: WorldPoint;
   startingGold: number;
   startingLives: number;
   totalWaves: number;
-  waypoints: GridPoint[];
-  blockedTiles: GridPoint[];
-  decorations: StageDecoration[];
-  palette: {
-    grassA: string;
-    grassB: string;
-    pathFill: string;
-    pathBorder: string;
-    accent: string;
-  };
+  pathControlPoints: WorldPoint[];
+  pathWidth: number;
+  props: MapProp[];
   medalThresholds: {
     bronze: number;
     silver: number;
@@ -243,10 +237,11 @@ export interface RunSnapshot {
   maxLives: number;
   score: number;
   kills: number;
+  gemInventory: Record<GemColor, number>;
   towers: Array<{
     id: string;
-    col: number;
-    row: number;
+    x: number;
+    y: number;
     level: number;
     gems: GemColor[];
     accessory: AccessoryId | null;

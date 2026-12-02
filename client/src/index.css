@@ -1,15 +1,10 @@
 :root {
-  --parchment: #fdf6e3;
-  --parchment-deep: #f4e6c4;
+  --parchment: #f5ebd1;
   --ink: #3b281c;
   --ink-soft: #6d523e;
-  --wood: #7c4d2b;
-  --wood-dark: #54321a;
-  --moss: #4b8f44;
-  --moss-bright: #67b45b;
-  --berry: #d9483b;
-  --gold: #eab308;
-  --shadow: 0 6px 0 rgba(59, 40, 28, 0.22);
+  --wood-light: #e2be96;
+  --wood-mid: #cfa377;
+  --wood-dark: #7a4b26;
 }
 
 * {
@@ -20,43 +15,159 @@ body {
   margin: 0;
   font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--ink);
-  background: radial-gradient(circle at top, #e7f0cf 0%, #c8dca3 55%, #a8c47e 100%);
+  background: radial-gradient(circle at center, #2b241d 0%, #17130f 100%);
   min-height: 100vh;
   overflow-x: hidden;
   user-select: none;
 }
 
 h1, h2, h3, h4, .font-display {
-  font-family: 'Fredoka', cursive, sans-serif;
+  font-family: 'Fredoka', 'Comic Sans MS', cursive, sans-serif;
   margin: 0;
+}
+
+/* Classic 2009 Flash outlined comic HUD text */
+.hud-text-red {
+  font-family: 'Fredoka', 'Comic Sans MS', sans-serif;
+  font-weight: 700;
+  color: #fffdf8;
+  text-shadow:
+    -2px -2px 0 #7b2d1d,
+     2px -2px 0 #7b2d1d,
+    -2px  2px 0 #7b2d1d,
+     2px  2px 0 #7b2d1d,
+     0px  3px 4px rgba(0, 0, 0, 0.55);
+  letter-spacing: 0.02em;
+}
+
+.hud-text-gold {
+  font-family: 'Fredoka', 'Comic Sans MS', sans-serif;
+  font-weight: 700;
+  color: #ffd83d;
+  text-shadow:
+    -2px -2px 0 #7c3f0c,
+     2px -2px 0 #7c3f0c,
+    -2px  2px 0 #7c3f0c,
+     2px  2px 0 #7c3f0c,
+     0px  3px 4px rgba(0, 0, 0, 0.6);
+  letter-spacing: 0.02em;
+}
+
+.hud-text-blue {
+  font-family: 'Fredoka', 'Comic Sans MS', sans-serif;
+  font-weight: 700;
+  color: #eaf4ff;
+  text-shadow:
+    -1.6px -1.6px 0 #1929a8,
+     1.6px -1.6px 0 #1929a8,
+    -1.6px  1.6px 0 #1929a8,
+     1.6px  1.6px 0 #1929a8;
+}
+
+/* Authentic wooden plank HUD bar with hanging vines & grass footer */
+.wood-hud-bar {
+  position: relative;
+  width: 800px;
+  height: 124px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(130, 82, 42, 0.07) 0px,
+      rgba(130, 82, 42, 0.07) 2px,
+      transparent 2px,
+      transparent 26px
+    ),
+    linear-gradient(180deg, #deb88e 0%, #e7c59d 48%, #d2a474 100%);
+  border-top: 3px solid #3f6c22;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.wood-hud-vines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    radial-gradient(ellipse 14px 10px at 10px 4px, #5fa835 0%, #418020 75%, transparent 78%),
+    radial-gradient(ellipse 16px 12px at 28px 6px, #75bd42 0%, #4b8f26 75%, transparent 78%),
+    radial-gradient(ellipse 12px 10px at 46px 5px, #579c2f 0%, #3d751e 75%, transparent 78%);
+  background-size: 56px 18px;
+  background-repeat: repeat-x;
+}
+
+.wood-hud-grass {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    radial-gradient(circle 3px at 22px 8px, #f97316 0%, #f97316 65%, transparent 70%),
+    radial-gradient(circle 2.5px at 78px 7px, #f97316 0%, #f97316 65%, transparent 70%),
+    repeating-linear-gradient(
+      -70deg,
+      #59a82f 0px,
+      #59a82f 5px,
+      #78c443 5px,
+      #78c443 10px
+    );
+  border-top: 1px solid #3b741c;
+}
+
+.wood-pillar {
+  width: 18px;
+  flex-shrink: 0;
+  background:
+    linear-gradient(90deg, #6e421f 0%, #a56c3b 38%, #8f582b 72%, #593317 100%);
+  border-left: 1.5px solid #472811;
+  border-right: 1.5px solid #472811;
+  position: relative;
+  z-index: 3;
+}
+
+.wood-pillar::after {
+  content: '';
+  position: absolute;
+  inset: 14px 2px 12px 2px;
+  background:
+    radial-gradient(ellipse 7px 4px at 5px 16px, #58a02e 0%, #3e791d 80%, transparent 85%),
+    radial-gradient(ellipse 7px 4px at 10px 44px, #6eb63e 0%, #438221 80%, transparent 85%),
+    radial-gradient(ellipse 7px 4px at 4px 72px, #58a02e 0%, #3e791d 80%, transparent 85%);
+  pointer-events: none;
 }
 
 .storybook-card {
   background: var(--parchment);
   border: 3px solid var(--ink);
-  border-radius: 18px;
-  box-shadow: var(--shadow);
+  border-radius: 16px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
 }
 
 .storybook-panel {
-  background: linear-gradient(180deg, #fefaf0 0%, #f5e9cb 100%);
-  border: 2.5px solid var(--ink);
-  border-radius: 14px;
-  box-shadow: 0 4px 0 rgba(59, 40, 28, 0.2);
+  background: linear-gradient(180deg, #faf1db 0%, #ebd9b5 100%);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
 }
 
 .btn {
   font-family: 'Fredoka', sans-serif;
   font-weight: 600;
-  border: 2.5px solid var(--ink);
-  border-radius: 12px;
-  padding: 9px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 8px 14px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+  gap: 6px;
+  transition: transform 0.08s ease, filter 0.12s ease;
   box-shadow: 0 3px 0 var(--ink);
   color: var(--ink);
   background: var(--parchment);
@@ -64,71 +175,94 @@ h1, h2, h3, h4, .font-display {
 
 .btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  filter: brightness(1.03);
+  filter: brightness(1.04);
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: translateY(1px);
   box-shadow: 0 1px 0 var(--ink);
 }
 
 .btn:disabled {
-  opacity: 0.48;
+  opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #74c465 0%, #4d9a42 100%);
-  color: #fffdf5;
+  background: linear-gradient(180deg, #6dbb4c 0%, #498d2f 100%);
+  color: #fffef8;
 }
 
 .btn-warm {
-  background: linear-gradient(180deg, #f8c648 0%, #e09b20 100%);
+  background: linear-gradient(180deg, #f8c648 0%, #df941b 100%);
   color: var(--ink);
 }
 
 .btn-danger {
-  background: linear-gradient(180deg, #eb6152 0%, #c93b2e 100%);
+  background: linear-gradient(180deg, #e55347 0%, #b92c21 100%);
   color: #fffdf5;
 }
 
 .btn-sm {
-  padding: 6px 11px;
-  font-size: 0.85rem;
-  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 0.82rem;
+  border-radius: 8px;
 }
 
 .pill-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
+  gap: 4px;
+  padding: 2px 9px;
   border-radius: 999px;
-  border: 2px solid var(--ink);
+  border: 1.8px solid var(--ink);
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   background: #fffaf0;
 }
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(33, 21, 13, 0.62);
-  backdrop-filter: blur(3px);
+  background: rgba(18, 12, 8, 0.7);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 50;
+  z-index: 60;
 }
 
 .gem-dot {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   display: inline-block;
   transform: rotate(45deg);
   border: 2px solid var(--ink);
   border-radius: 2px;
   flex-shrink: 0;
+}
+
+.hud-shop-btn {
+  background: transparent;
+  border: none;
+  padding: 2px 3px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  border-radius: 8px;
+  transition: transform 0.08s ease, background 0.1s ease;
+}
+
+.hud-shop-btn:hover:not(:disabled) {
+  transform: scale(1.07);
+  background: rgba(255, 250, 225, 0.25);
+}
+
+.hud-shop-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
